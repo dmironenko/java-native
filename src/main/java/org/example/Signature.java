@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 record Signature(FunctionDescriptor descriptor, List<Integer> strings) {
-  private static final Map<Class<?>, ValueLayout> NUMERIC_TYPES =
+  private static final Map<Class<?>, ValueLayout> VALUE_LAYOUTS =
       Map.of(
           int.class, ValueLayout.JAVA_INT,
           long.class, ValueLayout.JAVA_LONG,
@@ -24,7 +24,7 @@ record Signature(FunctionDescriptor descriptor, List<Integer> strings) {
         parameters[i] = ValueLayout.ADDRESS;
         strings.add(i);
       } else {
-        parameters[i] = layout(types[i], method);
+        parameters[i] = getValueLayout(types[i], method);
       }
     }
 
@@ -32,18 +32,18 @@ record Signature(FunctionDescriptor descriptor, List<Integer> strings) {
     FunctionDescriptor descriptor =
         result == void.class
             ? FunctionDescriptor.ofVoid(parameters)
-            : FunctionDescriptor.of(layout(result, method), parameters);
+            : FunctionDescriptor.of(getValueLayout(result, method), parameters);
 
     return new Signature(descriptor, List.copyOf(strings));
   }
 
-  private static ValueLayout layout(Class<?> type, Method method) {
-    ValueLayout layout = NUMERIC_TYPES.get(type);
-    if (layout == null) {
+  private static ValueLayout getValueLayout(Class<?> type, Method method) {
+    ValueLayout valueLayout = VALUE_LAYOUTS.get(type);
+    if (valueLayout == null) {
       throw new IllegalArgumentException(
           "failed to bind " + method.getName() + ": unsupported " + type.getSimpleName());
     }
 
-    return layout;
+    return valueLayout;
   }
 }
