@@ -1,5 +1,7 @@
 plugins {
     application
+    pmd
+    id("com.diffplug.spotless") version "8.10.2"
 }
 
 repositories {
@@ -15,11 +17,14 @@ application {
 }
 
 dependencies {
-    testImplementation("org.junit.jupiter:junit-jupiter-api:5.10.1")
-    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.10.1")
+    val junit = "5.10.1"
+    testImplementation("org.junit.jupiter:junit-jupiter-api:$junit")
+    testImplementation("org.junit.jupiter:junit-jupiter-params:$junit")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:$junit")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.1")
 }
 
+val exampleProperty = "example.library"
 val exampleSource = file("src/test/native/example.c")
 val exampleLibrary = layout.buildDirectory.file("native/${System.mapLibraryName("example")}").get().asFile
 val nativeAccess = "--enable-native-access=ALL-UNNAMED"
@@ -36,13 +41,30 @@ val buildExample by tasks.registering(Exec::class) {
 tasks.test {
     dependsOn(buildExample)
     inputs.file(exampleLibrary)
-    systemProperty("example.library", exampleLibrary.absolutePath)
+    systemProperty(exampleProperty, exampleLibrary.absolutePath)
     jvmArgs(nativeAccess)
     useJUnitPlatform()
 }
 
 tasks.named<JavaExec>("run") {
     dependsOn(buildExample)
-    systemProperty("example.library", exampleLibrary.absolutePath)
+    systemProperty(exampleProperty, exampleLibrary.absolutePath)
     jvmArgs(nativeAccess)
+}
+
+val demoTest = "**/org/example/DemoTest.java"
+
+spotless {
+    java {
+        targetExclude(demoTest)
+        googleJavaFormat()
+    }
+}
+
+pmd {
+    toolVersion = "7.27.0"
+}
+
+tasks.named<Pmd>("pmdTest") {
+    exclude(demoTest)
 }

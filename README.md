@@ -211,3 +211,21 @@ calculate(2, 3.5, 4.0f) = 16.0
 - [Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
 - [MethodHandle](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/invoke/MethodHandle.html)
 - [Java Native Access (JNA)](https://github.com/java-native-access/jna)
+
+## Решение
+
+### Публичный API
+
+`Native.load(libPath, Example.class)` загружает библиотеку по имени или пути и возвращает реализацию интерфейса `Example`. По умолчанию имя функции совпадает с именем метода. Другое имя можно задать через `@NativeName`
+
+### Правила преобразования типов
+
+Типы `int` и `long` соответствуют `int32_t` и `int64_t`. Типы `float` и `double` передаются без изменений. Для функций без результата используется `void`
+
+Строки передаются как `const char *` с нулевым байтом в конце
+
+### Известные ограничения
+
+Передавать можно только ascii строки без нулевых символов. Указатель на строку действует до конца вызова. Возврат строк не поддерживается
+
+Сигнатуру метода в java нужно сверить с объявлением функции в C вручную

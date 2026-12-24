@@ -1,27 +1,58 @@
 package org.example;
 
-import java.lang.foreign.Arena;
-import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
-import java.lang.foreign.SymbolLookup;
-import java.nio.file.Path;
-
-import static java.lang.foreign.ValueLayout.*;
-
 public class Main {
-    public static void main(String[] args) throws Throwable {
-        Path path = Path.of(System.getProperty("example.library"));
-        System.out.println("Тестовая библиотека: " + path);
+  static final String LIBRARY_PROPERTY = "example.library";
 
-        try (var arena = Arena.ofConfined()) {
-            var library = SymbolLookup.libraryLookup(path, arena);
-            var address = library.find("calculate").orElseThrow();
+  static final String LIBM = "/usr/lib/libm.dylib";
+  static final String LIBC = "/usr/lib/libSystem.B.dylib";
 
-            var signature = FunctionDescriptor.of(JAVA_DOUBLE, JAVA_INT, JAVA_DOUBLE, JAVA_FLOAT);
-            var calculate = Linker.nativeLinker().downcallHandle(address, signature);
+  interface Example {
+    double calculate(int a, double b, float c);
 
-            double result = (double) calculate.invokeExact(2, 3.5, 4.0f);
-            System.out.println("calculate(2, 3.5, 4.0f) = " + result);
-        }
-    }
+    long identity64(long value);
+
+    float half(float value);
+
+    @NativeName("store_value")
+    void store(int value);
+
+    @NativeName("read_value")
+    int read();
+
+    @NativeName("ascii_length")
+    long length(String text);
+  }
+
+  interface MathLib {
+    double ceil(double x);
+  }
+
+  interface STDLib {
+    int abs(int value);
+  }
+
+  public static void main(String[] args) {
+    String libPath = System.getProperty(LIBRARY_PROPERTY);
+    Example lib = Native.load(libPath, Example.class);
+    MathLib math = Native.load(LIBM, MathLib.class);
+    STDLib libc = Native.load(LIBC, STDLib.class);
+
+    System.out.println("example.c");
+    System.out.println("calculate(2, 3.5, 4.0f) = " + lib.calculate(2, 3.5, 4.0f));
+    System.out.println("identity64(5000000000) = " + lib.identity64(5_000_000_000L));
+    System.out.println("half(-2.5f) = " + lib.half(-2.5f));
+    System.out.println("ascii_length(\"hello\") = " + lib.length("hello"));
+
+    lib.store(10);
+    System.out.println("store_value(10)");
+    System.out.println("read_value() = " + lib.read());
+
+    System.out.println();
+    System.out.println("math.h");
+    System.out.println("ceil(3.14) = " + math.ceil(3.14));
+
+    System.out.println();
+    System.out.println("stdlib.h");
+    System.out.println("abs(-10) = " + libc.abs(-10));
+  }
 }
